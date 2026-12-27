@@ -40,6 +40,14 @@ describe('collectAmplifyEnv', () => {
       /at least 32 characters/
     );
   });
+
+  it('normalizes a quoted MongoDB URI', () => {
+    const values = collectAmplifyEnv({
+      ...validEnv,
+      MONGODB_URI: `"${validEnv.MONGODB_URI}"`
+    });
+    assert.equal(values.MONGODB_URI, validEnv.MONGODB_URI);
+  });
 });
 
 describe('serializeAmplifyEnv', () => {

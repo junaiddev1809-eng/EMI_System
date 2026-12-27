@@ -20,7 +20,8 @@ const {
   preservePaidInstallments
 } = require('./lib/plan');
 const { buildInvoicePdf, invoiceFileName } = require('./lib/invoicePdf');
-const { ensureAtlasDns } = require('./lib/atlasDns');
+const { connectWithAtlasFallback } = require('./lib/atlasConnect');
+const { getCachedAtlasProbe } = require('./lib/atlasProbe');
 const { sanitizeStartupError, healthPayload } = require('./lib/startup');
 const {
   SESSION_COOKIE,
@@ -52,7 +53,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use((req, res, next) => {
   if (!req.path.startsWith('/api/')) return next();
   if (req.path === '/api/auth/me' || req.path === '/api/auth/logout') return next();
-  if (!databaseReady) {
+  if (!isDatabaseReady()) {
     return res.status(503).json({ error: startupError || 'Database is not ready' });
   }
   next();
@@ -95,14 +96,17 @@ function clearLoginFailures(ip) {
   loginAttempts.delete(ip);
 }
 
+function isDatabaseReady() {
+  return databaseReady && mongoose.connection.readyState === 1;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function connectDatabase() {
   if (mongoose.connection.readyState === 1) return;
-  await ensureAtlasDns(process.env.MONGODB_URI);
-  await mongoose.connect(process.env.MONGODB_URI, {
-    dbName: DB_NAME,
-    family: 4,
-    serverSelectionTimeoutMS: 15000
-  });
+  await connectWithAtlasFallback(mongoose, process.env.MONGODB_URI, DB_NAME);
   console.log('Connected to MongoDB');
 }
 
@@ -365,9 +369,14 @@ app.post('/api/clients/mubeen/add-june-2026', async (req, res) => {
   }
 });
 
-app.get('/health', (req, res) => {
-  const payload = healthPayload({ databaseReady, startupError });
-  res.status(databaseReady ? 200 : 503).json(payload);
+app.get('/health', async (req, res) => {
+  const ready = isDatabaseReady();
+  const payload = healthPayload({
+    databaseReady: ready,
+    startupError,
+    atlas: ready ? undefined : await getCachedAtlasProbe(process.env.MONGODB_URI)
+  });
+  res.status(ready ? 200 : 503).json(payload);
 });
 
 async function start() {
@@ -375,17 +384,24 @@ async function start() {
     console.log(`V2 Server running on http://localhost:${PORT}`);
   });
 
-  try {
-    if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
-      throw new Error('SESSION_SECRET must be set to a long random value');
-    }
-    await connectDatabase();
-    await seedDefaultUser();
-    databaseReady = true;
-    startupError = '';
-  } catch (err) {
-    startupError = sanitizeStartupError(err);
+  if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+    startupError = 'SESSION_SECRET must be set to a long random value';
     console.error('Server startup failed:', startupError);
+    return;
+  }
+
+  while (!isDatabaseReady()) {
+    try {
+      await connectDatabase();
+      await seedDefaultUser();
+      databaseReady = true;
+      startupError = '';
+    } catch (err) {
+      databaseReady = false;
+      startupError = sanitizeStartupError(err);
+      console.error('Server startup failed:', startupError);
+      await sleep(5000);
+    }
   }
 }
 
