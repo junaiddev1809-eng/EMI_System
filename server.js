@@ -21,6 +21,7 @@ const {
 } = require('./lib/plan');
 const { buildInvoicePdf, invoiceFileName } = require('./lib/invoicePdf');
 const { ensureAtlasDns } = require('./lib/atlasDns');
+const { sanitizeStartupError, healthPayload } = require('./lib/startup');
 const {
   SESSION_COOKIE,
   normalizeEmail,
@@ -39,12 +40,23 @@ const DB_NAME = process.env.MONGODB_DB_NAME || 'installment_manager_v2';
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 8;
 const loginAttempts = new Map();
+let databaseReady = false;
+let startupError = '';
 
 app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json({ limit: '32kb' }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/api/')) return next();
+  if (req.path === '/api/auth/me' || req.path === '/api/auth/logout') return next();
+  if (!databaseReady) {
+    return res.status(503).json({ error: startupError || 'Database is not ready' });
+  }
+  next();
+});
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
@@ -86,7 +98,11 @@ function clearLoginFailures(ip) {
 async function connectDatabase() {
   if (mongoose.connection.readyState === 1) return;
   await ensureAtlasDns(process.env.MONGODB_URI);
-  await mongoose.connect(process.env.MONGODB_URI, { dbName: DB_NAME });
+  await mongoose.connect(process.env.MONGODB_URI, {
+    dbName: DB_NAME,
+    family: 4,
+    serverSelectionTimeoutMS: 15000
+  });
   console.log('Connected to MongoDB');
 }
 
@@ -350,21 +366,27 @@ app.post('/api/clients/mubeen/add-june-2026', async (req, res) => {
 });
 
 app.get('/health', (req, res) => {
-  res.json({ status: 'OK', timestamp: new Date() });
+  const payload = healthPayload({ databaseReady, startupError });
+  res.status(databaseReady ? 200 : 503).json(payload);
 });
 
 async function start() {
-  if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
-    throw new Error('SESSION_SECRET must be set to a long random value');
-  }
-  await connectDatabase();
-  await seedDefaultUser();
   app.listen(PORT, () => {
     console.log(`V2 Server running on http://localhost:${PORT}`);
   });
+
+  try {
+    if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+      throw new Error('SESSION_SECRET must be set to a long random value');
+    }
+    await connectDatabase();
+    await seedDefaultUser();
+    databaseReady = true;
+    startupError = '';
+  } catch (err) {
+    startupError = sanitizeStartupError(err);
+    console.error('Server startup failed:', startupError);
+  }
 }
 
-start().catch(err => {
-  console.error('Server failed to start:', err.message);
-  process.exit(1);
-});
+start();
