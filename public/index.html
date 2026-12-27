@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>Installment Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,680&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1220;
+      --bg-2: #111827;
+      --panel: rgba(17, 28, 46, 0.9);
+      --panel-solid: #122033;
+      --line: rgba(148, 176, 214, 0.14);
+      --line-strong: rgba(148, 176, 214, 0.28);
+      --text: #e8eef8;
+      --muted: #93a4bb;
+      --accent: #6ea8ff;
+      --accent-2: #2f6fed;
+      --ink: #f8fbff;
+      --ok: #7dcea0;
+      --warn: #e0b15a;
+      --bad: #e08b84;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: Outfit, sans-serif;
+      background:
+        radial-gradient(1200px 500px at 8% -10%, rgba(47, 111, 237, 0.18), transparent 55%),
+        radial-gradient(900px 420px at 100% 0%, rgba(56, 132, 168, 0.12), transparent 50%),
+        linear-gradient(180deg, #10192b 0%, var(--bg) 42%, #080e18 100%);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+      z-index: 0;
+    }
+    .app {
+      position: relative;
+      z-index: 1;
+      width: min(1180px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 22px 0 calc(28px + env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+      animation: rise 0.55s ease both;
+    }
+    .brand {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .mark {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(160deg, #6ea8ff, #2f6fed);
+      color: #f8fbff;
+      font-family: Fraunces, serif;
+      font-size: 16px;
+      letter-spacing: -0.03em;
+      box-shadow: 0 10px 24px rgba(47, 111, 237, 0.28);
+    }
+    .eyebrow {
+      margin: 0;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    h1, h2, h3 { font-family: Fraunces, serif; margin: 0; font-weight: 680; }
+    h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.05; margin-top: 4px; }
+    .sub { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+    .today-pill {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .btn {
+      border: 0;
+      min-height: 44px;
+      border-radius: 14px;
+      padding: 0 16px;
+      font: 600 14px Outfit, sans-serif;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-accent {
+      color: #f8fbff;
+      background: linear-gradient(180deg, #5b97f5, #2f6fed);
+      box-shadow: 0 10px 22px rgba(47, 111, 237, 0.28);
+    }
+    .btn-accent:hover { box-shadow: 0 14px 28px rgba(47, 111, 237, 0.38); transform: translateY(-1px); }
+    .btn-soft {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+    }
+    .btn-soft:hover { background: rgba(255, 255, 255, 0.08); }
+    .btn-danger {
+      color: #ffd8d3;
+      background: rgba(176, 62, 52, 0.22);
+      border: 1px solid rgba(240, 160, 151, 0.2);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+    }
+    .login-screen {
+      position: relative;
+      z-index: 2;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+    .login-card {
+      width: min(420px, 100%);
+      padding: 28px 22px 24px;
+      animation: rise 0.45s ease both;
+    }
+    .login-card h1 { font-size: 32px; margin: 10px 0 6px; }
+    .login-card .sub { margin-bottom: 22px; }
+    .login-error {
+      min-height: 20px;
+      margin: 12px 0 0;
+      color: var(--bad);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    body.auth-locked .app,
+    body.auth-locked .sheet-wrap { display: none; }
+    body:not(.auth-locked) #loginScreen { display: none; }
+    .icon-btn {
+      width: 44px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat {
+      position: relative;
+      overflow: hidden;
+      padding: 16px;
+      border-radius: 22px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+      animation: rise 0.55s ease both;
+    }
+    .stat:nth-child(2) { animation-delay: 0.05s; }
+    .stat:nth-child(3) { animation-delay: 0.1s; }
+    .stat:nth-child(4) { animation-delay: 0.15s; }
+    .stat::after {
+      content: "";
+      position: absolute;
+      right: -18px;
+      top: -18px;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(110, 168, 255, 0.18), transparent 70%);
+    }
+    .stat-label {
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .stat-value {
+      margin-top: 8px;
+      font-family: Fraunces, serif;
+      font-size: 26px;
+      line-height: 1;
+    }
+    .stat.warn .stat-value { color: var(--warn); }
+    .stat.bad .stat-value { color: var(--bad); }
+    .stat.accent .stat-value { color: var(--accent); font-size: 22px; }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+    }
+
+    .create-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      overflow: hidden;
+      margin-bottom: 0;
+      pointer-events: none;
+      transition: grid-template-rows 0.38s ease, opacity 0.28s ease, margin 0.28s ease;
+    }
+    .create-panel.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-bottom: 18px;
+      pointer-events: auto;
+    }
+    .create-panel > .panel { overflow: hidden; min-height: 0; }
+    .create-inner { padding: 18px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .field-label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .field {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(8, 14, 26, 0.7);
+      color: var(--text);
+      padding: 0 14px;
+      outline: none;
+      font: 500 15px Outfit, sans-serif;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .field:focus {
+      border-color: rgba(110, 168, 255, 0.7);
+      box-shadow: 0 0 0 4px rgba(47, 111, 237, 0.16);
+    }
+    .preview {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(110, 168, 255, 0.06);
+      border: 1px solid rgba(110, 168, 255, 0.16);
+    }
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .hint { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      margin: 0 -4px 16px;
+      padding: 10px 4px 12px;
+      background: linear-gradient(180deg, rgba(11, 18, 32, 0.96), rgba(11, 18, 32, 0.82));
+      backdrop-filter: blur(16px);
+    }
+    .search-wrap { position: relative; }
+    .search-wrap svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+    }
+    #searchInput { padding-left: 42px; }
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 12px 0 2px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      min-height: 40px;
+      border-radius: 999px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font: 600 13px Outfit, sans-serif;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: 0.18s ease;
+    }
+    .chip.active {
+      color: #f8fbff;
+      background: linear-gradient(180deg, #5b97f5, #2f6fed);
+      border-color: transparent;
+    }
+    .chip .count {
+      margin-left: 6px;
+      opacity: 0.7;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .card {
+      position: relative;
+      padding: 16px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(22, 36, 58, 0.94), rgba(14, 24, 40, 0.94));
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      animation: rise 0.5s ease both;
+      animation-delay: calc(var(--i, 0) * 45ms);
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--line-strong);
+      box-shadow: 0 28px 50px rgba(0, 0, 0, 0.42);
+    }
+    .card.overdue { box-shadow: inset 3px 0 0 var(--bad), var(--shadow); }
+    .card.completed { box-shadow: inset 3px 0 0 var(--ok), var(--shadow); }
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .who { display: flex; gap: 12px; min-width: 0; align-items: center; }
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      flex: none;
+      color: var(--accent);
+      background: rgba(110, 168, 255, 0.1);
+      border: 1px solid rgba(110, 168, 255, 0.18);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .card h2 { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item { margin: 3px 0 0; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge {
+      flex: none;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .badge.overdue { background: rgba(240, 160, 151, 0.14); color: var(--bad); }
+    .badge.due { background: rgba(240, 195, 106, 0.14); color: var(--warn); }
+    .badge.active { background: rgba(143, 219, 176, 0.12); color: var(--ok); }
+    .badge.completed { background: rgba(110, 168, 255, 0.14); color: var(--accent); }
+
+    .meta {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 14px;
+      align-items: center;
+      margin-top: 16px;
+    }
+    .ring { width: 72px; height: 72px; }
+    .ring circle { fill: none; stroke-width: 3.4; }
+    .ring .bg { stroke: rgba(110, 168, 255, 0.18); }
+    .ring .fg {
+      stroke: var(--accent);
+      stroke-linecap: round;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+      transition: stroke-dashoffset 0.8s ease;
+    }
+    .ring-label {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .ring-wrap { position: relative; width: 72px; height: 72px; }
+    .next { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .metrics p { margin: 0; }
+    .metrics .k { color: var(--muted); font-size: 11px; }
+    .metrics .v { font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .actions .btn { min-height: 42px; padding: 0 8px; font-size: 13px; }
+
+    .empty, .loading {
+      grid-column: 1 / -1;
+      padding: 42px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .skeleton {
+      height: 210px;
+      border-radius: 24px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.09), rgba(255,255,255,0.04));
+      background-size: 200% 100%;
+      animation: shimmer 1.2s linear infinite;
+    }
+
+    .sheet-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(6, 12, 22, 0.68);
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .sheet-wrap.open { opacity: 1; pointer-events: auto; }
+    .sheet-wrap.hidden { display: none; }
+    .sheet {
+      width: min(100%, 720px);
+      height: min(88dvh, 860px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateY(18px) scale(0.98);
+      transition: transform 0.28s ease;
+    }
+    .sheet-wrap.open .sheet { transform: none; }
+    #editModal .sheet { height: auto; max-height: min(92dvh, 920px); }
+    .sheet-head, .sheet-foot {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sheet-foot { border-bottom: 0; border-top: 1px solid var(--line); }
+    .sheet-body { min-height: 0; flex: 1; overflow: auto; padding: 16px 18px; }
+    .handle {
+      display: none;
+      width: 42px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.18);
+      margin: 8px auto 0;
+    }
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .mini {
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--line);
+    }
+    .emi-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      margin-bottom: 8px;
+      animation: rise 0.35s ease both;
+    }
+    .emi-row.paid { background: rgba(143, 219, 176, 0.08); }
+    .emi-row.overdue { background: rgba(240, 160, 151, 0.08); }
+    .emi-row .btn { min-height: 40px; }
+
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 16px);
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s ease;
+      max-width: calc(100vw - 28px);
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: #132033;
+      border: 1px solid var(--line-strong);
+      box-shadow: var(--shadow);
+      font-weight: 600;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+    #toast.error { color: #ffd4cf; border-color: rgba(240, 160, 151, 0.3); }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes shimmer {
+      from { background-position: 100% 0; }
+      to { background-position: -100% 0; }
+    }
+
+    @media (max-width: 860px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .form-grid, .preview-grid { grid-template-columns: 1fr 1fr; }
+      .grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .app { width: min(100% - 20px, 1180px); padding-top: 16px; }
+      .topbar { align-items: center; }
+      .app .sub { display: none; }
+      h1 { font-size: 26px; }
+      .header-actions { flex-wrap: wrap; justify-content: flex-end; }
+      .form-grid, .preview-grid, .mini-stats, .metrics { grid-template-columns: 1fr 1fr; }
+      .actions { grid-template-columns: 1fr 1fr; }
+      .sheet-wrap { align-items: flex-end; padding: 0; }
+      .sheet {
+        width: 100%;
+        height: min(94dvh, 940px);
+        border-radius: 24px 24px 0 0;
+        transform: translateY(28px);
+      }
+      #editModal .sheet { height: auto; max-height: 96dvh; }
+      .handle { display: block; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="auth-locked">
+  <section id="loginScreen" class="login-screen">
+    <form id="loginForm" class="panel login-card">
+      <p class="eyebrow">Shop collections</p>
+      <h1>Sign in</h1>
+      <p class="sub">Enter your email and password to open the installment manager.</p>
+      <label class="field-label" for="loginEmail">Email</label>
+      <input id="loginEmail" name="email" type="email" class="field" autocomplete="username" required />
+      <label class="field-label" for="loginPassword" style="margin-top:12px;">Password</label>
+      <input id="loginPassword" name="password" type="password" class="field" autocomplete="current-password" required />
+      <p id="loginError" class="login-error" role="alert"></p>
+      <button id="loginBtn" class="btn btn-accent" type="submit" style="width:100%;margin-top:8px;">Sign in</button>
+    </form>
+  </section>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark">Rs</div>
+        <div>
+          <p class="eyebrow">Shop collections</p>
+          <h1>Installment Manager</h1>
+          <p class="sub">Track plans, collect EMIs, and download invoices.</p>
+          <div class="today-pill" id="todayPill">Due day every 10th</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="logoutBtn" class="btn btn-soft" type="button">Logout</button>
+        <button id="toggleCreateBtn" class="btn btn-accent">New plan</button>
+      </div>
+    </header>
+
+    <section id="statsRow" class="stats"></section>
+
+    <section id="createPanel" class="create-panel">
+      <div class="panel">
+        <div class="create-inner">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+            <h2>Add new plan</h2>
+            <button id="closeCreateBtn" class="btn btn-soft">Close</button>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-label" for="customer">Customer name</label>
+              <input id="customer" type="text" class="field" placeholder="e.g. Ahmed Khan" />
+            </div>
+            <div>
+              <label class="field-label" for="item">Item</label>
+              <input id="item" type="text" class="field" placeholder="e.g. Mobile" />
+            </div>
+            <div>
+              <label class="field-label" for="purchaseDate">Purchase date</label>
+              <input id="purchaseDate" type="date" class="field" />
+            </div>
+            <div>
+              <label class="field-label" for="price">Price (Rs)</label>
+              <input id="price" type="number" inputmode="decimal" class="field" value="100000" />
+            </div>
+            <div>
+              <label class="field-label" for="advance">Advance (Rs)</label>
+              <input id="advance" type="number" inputmode="decimal" class="field" value="0" />
+            </div>
+            <div>
+              <label class="field-label" for="interest">Interest %</label>
+              <input id="interest" type="number" inputmode="decimal" class="field" value="0" />
+            </div>
+            <div>
+              <label class="field-label" for="months">Months</label>
+              <input id="months" type="number" inputmode="numeric" class="field" value="12" />
+            </div>
+          </div>
+          <div id="createPreview" class="preview"></div>
+          <p class="hint">Due day is fixed at 10. Advance is not counted as an EMI.</p>
+          <button id="createBtn" class="btn btn-accent" style="width:100%;margin-top:14px;">Create plan</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="search-wrap">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M20 20l-3.2-3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <input id="searchInput" type="search" class="field" placeholder="Search customer or item" />
+      </div>
+      <div class="chips">
+        <button data-filter="all" class="filterBtn chip active">All <span class="count" data-count="all">0</span></button>
+        <button data-filter="due" class="filterBtn chip">Due this month <span class="count" data-count="due">0</span></button>
+        <button data-filter="overdue" class="filterBtn chip">Overdue <span class="count" data-count="overdue">0</span></button>
+        <button data-filter="active" class="filterBtn chip">Active <span class="count" data-count="active">0</span></button>
+        <button data-filter="completed" class="filterBtn chip">Completed <span class="count" data-count="completed">0</span></button>
+      </div>
+    </section>
+
+    <section id="clientsContainer" class="grid"></section>
+  </div>
+
+  <div id="modal" class="sheet-wrap hidden">
+    <div class="sheet panel">
+      <div class="handle"></div>
+      <div class="sheet-head" style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
+        <div>
+          <p class="eyebrow">Plan details</p>
+          <h3 id="modalTitle" style="margin-top:4px;font-size:clamp(18px,3vw,24px);line-height:1.2;"></h3>
+        </div>
+        <button id="closeBtn" class="btn btn-soft">Close</button>
+      </div>
+      <div id="modalContent" class="sheet-body"></div>
+      <div class="sheet-foot">
+        <button id="modalInvoiceBtn" class="btn btn-accent" style="width:100%;">Download invoice PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editModal" class="sheet-wrap hidden">
+    <div class="sheet panel">
+      <div class="handle"></div>
+      <div class="sheet-head" style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Edit plan</h3>
+        <button id="closeEditBtn" class="btn btn-soft">Close</button>
+      </div>
+      <div class="sheet-body">
+        <input type="hidden" id="editId" />
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="editCustomer">Customer name</label>
+            <input id="editCustomer" type="text" class="field" />
+          </div>
+          <div>
+            <label class="field-label" for="editItem">Item</label>
+            <input id="editItem" type="text" class="field" />
+          </div>
+          <div>
+            <label class="field-label" for="editPurchaseDate">Purchase date</label>
+            <input id="editPurchaseDate" type="date" class="field" />
+          </div>
+          <div>
+            <label class="field-label" for="editPrice">Price (Rs)</label>
+            <input id="editPrice" type="number" class="field" />
+          </div>
+          <div>
+            <label class="field-label" for="editAdvance">Advance (Rs)</label>
+            <input id="editAdvance" type="number" class="field" />
+          </div>
+          <div>
+            <label class="field-label" for="editInterest">Interest %</label>
+            <input id="editInterest" type="number" class="field" />
+          </div>
+          <div>
+            <label class="field-label" for="editMonths">Months</label>
+            <input id="editMonths" type="number" class="field" />
+          </div>
+        </div>
+        <p class="hint">Changing price, advance, interest, months, or purchase date rebuilds the schedule and keeps already paid installments.</p>
+        <button id="saveEditBtn" class="btn btn-accent" style="width:100%;margin-top:14px;">Save changes</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const API_BASE_URL = '/api';
+    const $ = id => document.getElementById(id);
+    let clients = [];
+    let activeFilter = 'all';
+    let openClientId = null;
+    let toastTimer = null;
+    let statsReady = false;
+
+    function parseLocalDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function todayIso() {
+      const now = new Date();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${now.getFullYear()}-${month}-${day}`;
+    }
+
+    const formatRs = num => Number(num || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const formatEmiDate = dateStr =>
+      parseLocalDate(dateStr).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[char]));
+    }
+
+    function initials(name) {
+      return String(name || '?')
+        .replace(/[^a-zA-Z0-9\s]/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(part => part[0])
+        .join('')
+        .toUpperCase() || '?';
+    }
+
+    function showToast(message, isError = false) {
+      const toast = $('toast');
+      toast.textContent = message;
+      toast.className = isError ? 'show error' : 'show';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.className = ''; }, 2600);
+    }
+
+    function openSheet(id) {
+      const sheet = $(id);
+      sheet.classList.remove('hidden');
+      requestAnimationFrame(() => sheet.classList.add('open'));
+    }
+
+    function closeSheet(id) {
+      const sheet = $(id);
+      sheet.classList.remove('open');
+      setTimeout(() => sheet.classList.add('hidden'), 220);
+    }
+
+    function closeOpenSheets() {
+      closeSheet('modal');
+      closeSheet('editModal');
+    }
+
+    function planStatus(client) {
+      const unpaid = client.schedule.filter(entry => !entry.paid);
+      if (!unpaid.length) return 'completed';
+      const today = todayIso();
+      if (unpaid.some(entry => entry.date < today)) return 'overdue';
+      const month = today.slice(0, 7);
+      if (unpaid.some(entry => entry.date.startsWith(month))) return 'due';
+      return 'active';
+    }
+
+    function isDueThisMonth(client) {
+      const status = planStatus(client);
+      return status === 'due' || (status === 'overdue' && client.schedule.some(entry => !entry.paid && entry.date.startsWith(todayIso().slice(0, 7))));
+    }
+
+    function statusBadge(status) {
+      const labels = { completed: 'Completed', overdue: 'Overdue', due: 'Due this month', active: 'Active' };
+      return `<span class="badge ${status}">${labels[status]}</span>`;
+    }
+
+    function remainingAmount(client) {
+      return client.schedule.filter(entry => !entry.paid).reduce((sum, entry) => sum + entry.amount, 0);
+    }
+
+    function nextUnpaid(client) {
+      return client.schedule.find(entry => !entry.paid) || null;
+    }
+
+    function visibleClients() {
+      const query = $('searchInput').value.trim().toLowerCase();
+      return clients
+        .map((client, index) => ({ client, index }))
+        .filter(({ client }) => {
+          const matchesQuery = !query
+            || client.customer.toLowerCase().includes(query)
+            || client.item.toLowerCase().includes(query);
+          if (!matchesQuery) return false;
+          if (activeFilter === 'all') return true;
+          if (activeFilter === 'due') return isDueThisMonth(client);
+          return planStatus(client) === activeFilter;
+        });
+    }
+
+    function animateNumber(el, value, prefix = '') {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) {
+        el.textContent = `${prefix}${formatRs(value)}`;
+        return;
+      }
+      const start = performance.now();
+      const duration = 700;
+      const tick = now => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = `${prefix}${formatRs(value * eased)}`;
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+
+    function renderStats() {
+      const overdue = clients.filter(client => planStatus(client) === 'overdue').length;
+      const due = clients.filter(isDueThisMonth).length;
+      const remaining = clients.reduce((sum, client) => sum + remainingAmount(client), 0);
+      $('statsRow').innerHTML = `
+        <div class="stat"><p class="stat-label">Plans</p><p class="stat-value">${clients.length}</p></div>
+        <div class="stat warn"><p class="stat-label">Due this month</p><p class="stat-value">${due}</p></div>
+        <div class="stat bad"><p class="stat-label">Overdue</p><p class="stat-value">${overdue}</p></div>
+        <div class="stat accent"><p class="stat-label">Remaining</p><p class="stat-value" id="remainingStat">Rs 0.00</p></div>
+      `;
+      if (!statsReady) {
+        animateNumber($('remainingStat'), remaining, 'Rs ');
+        statsReady = true;
+      } else {
+        $('remainingStat').textContent = `Rs ${formatRs(remaining)}`;
+      }
+
+      const counts = {
+        all: clients.length,
+        due: clients.filter(isDueThisMonth).length,
+        overdue: clients.filter(client => planStatus(client) === 'overdue').length,
+        active: clients.filter(client => planStatus(client) === 'active').length,
+        completed: clients.filter(client => planStatus(client) === 'completed').length
+      };
+      Object.entries(counts).forEach(([key, value]) => {
+        const node = document.querySelector(`[data-count="${key}"]`);
+        if (node) node.textContent = value;
+      });
+    }
+
+    function updateCreatePreview() {
+      const price = Number($('price').value || 0);
+      const advance = Number($('advance').value || 0);
+      const interest = Number($('interest').value || 0);
+      const months = Number($('months').value || 0);
+      if (price <= 0 || months <= 0) {
+        $('createPreview').textContent = 'Enter price and months to preview the EMI.';
+        return;
+      }
+      const financed = Math.max(price - advance, 0);
+      const interestAmount = financed * (interest / 100);
+      const total = financed + interestAmount;
+      const emi = total / months;
+      $('createPreview').innerHTML = `
+        <div class="preview-grid">
+          <div><p class="k" style="margin:0;color:var(--muted);font-size:12px;">Financed</p><p style="margin:4px 0 0;font-weight:700;">Rs ${formatRs(financed)}</p></div>
+          <div><p class="k" style="margin:0;color:var(--muted);font-size:12px;">Interest</p><p style="margin:4px 0 0;font-weight:700;">Rs ${formatRs(interestAmount)}</p></div>
+          <div><p class="k" style="margin:0;color:var(--muted);font-size:12px;">Total payable</p><p style="margin:4px 0 0;font-weight:700;">Rs ${formatRs(total)}</p></div>
+          <div><p class="k" style="margin:0;color:var(--muted);font-size:12px;">Monthly EMI</p><p style="margin:4px 0 0;font-weight:700;color:var(--accent);">Rs ${formatRs(emi)}</p></div>
+        </div>
+      `;
+    }
+
+    async function readError(res) {
+      try {
+        const data = await res.json();
+        return data.error || 'Request failed';
+      } catch {
+        return 'Request failed';
+      }
+    }
+
+    function showLogin(message = '') {
+      document.body.classList.add('auth-locked');
+      closeOpenSheets();
+      setCreateOpen(false);
+      $('loginError').textContent = message;
+      $('loginPassword').value = '';
+      $('loginEmail').focus();
+    }
+
+    function showApp() {
+      document.body.classList.remove('auth-locked');
+      $('loginError').textContent = '';
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, { credentials: 'include', ...options });
+      if (res.status === 401) {
+        showLogin('Please sign in to continue');
+        throw new Error('Please sign in');
+      }
+      return res;
+    }
+
+    async function loadData() {
+      const res = await apiFetch(`${API_BASE_URL}/clients`);
+      if (!res.ok) throw new Error(await readError(res));
+      return res.json();
+    }
+
+    async function saveClient(data) {
+      const res = await apiFetch(`${API_BASE_URL}/clients`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error(await readError(res));
+      return res.json();
+    }
+
+    async function updateClient(id, data) {
+      const res = await apiFetch(`${API_BASE_URL}/clients/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error(await readError(res));
+      return res.json();
+    }
+
+    async function deleteClientAPI(id) {
+      const res = await apiFetch(`${API_BASE_URL}/clients/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(await readError(res));
+      return true;
+    }
+
+    async function setPaidAPI(id, idx, paid) {
+      const res = await apiFetch(`${API_BASE_URL}/clients/${id}/schedule/${idx}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paid })
+      });
+      if (!res.ok) throw new Error(await readError(res));
+      return res.json();
+    }
+
+    function downloadInvoice(id) {
+      window.open(`${API_BASE_URL}/clients/${id}/invoice.pdf`, '_blank');
+    }
+
+    function ringMarkup(progress) {
+      const radius = 15.5;
+      const circ = 2 * Math.PI * radius;
+      const offset = circ - (progress / 100) * circ;
+      return `
+        <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 36 36">
+            <circle class="bg" cx="18" cy="18" r="${radius}"></circle>
+            <circle class="fg" cx="18" cy="18" r="${radius}" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"></circle>
+          </svg>
+          <div class="ring-label">${progress}%</div>
+        </div>
+      `;
+    }
+
+    function render() {
+      renderStats();
+      const container = $('clientsContainer');
+      const rows = visibleClients();
+
+      if (!clients.length) {
+        container.innerHTML = '<div class="panel empty">No plans yet. Tap New plan to add the first customer.</div>';
+        return;
+      }
+      if (!rows.length) {
+        container.innerHTML = '<div class="panel empty">No matching plans.</div>';
+        return;
+      }
+
+      container.innerHTML = rows.map(({ client, index }, order) => {
+        const paid = client.schedule.filter(entry => entry.paid).length;
+        const remaining = remainingAmount(client);
+        const status = planStatus(client);
+        const progress = client.months ? Math.round((paid / client.months) * 100) : 0;
+        const next = nextUnpaid(client);
+        const nextLabel = next
+          ? `Next due ${formatEmiDate(next.date)} · Rs ${formatRs(next.amount)}`
+          : 'All EMIs collected';
+        return `
+          <article class="card ${status}" style="--i:${order}">
+            <div class="card-head">
+              <div class="who">
+                <div class="avatar">${escapeHtml(initials(client.customer))}</div>
+                <div style="min-width:0;">
+                  <h2>${escapeHtml(client.customer.trim())}</h2>
+                  <p class="item">${escapeHtml(client.item.trim())}</p>
+                </div>
+              </div>
+              ${statusBadge(status)}
+            </div>
+            <div class="meta">
+              ${ringMarkup(progress)}
+              <div>
+                <p class="next">${nextLabel}</p>
+                <div class="metrics">
+                  <div><p class="k">Paid</p><p class="v">${paid}/${client.months}</p></div>
+                  <div><p class="k">EMI</p><p class="v">Rs ${formatRs(client.perMonth)}</p></div>
+                  <div><p class="k">Left</p><p class="v">Rs ${formatRs(remaining)}</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="actions">
+              <button data-i="${index}" class="viewBtn btn btn-accent">View</button>
+              <button data-i="${index}" class="editBtn btn btn-soft">Edit</button>
+              <button data-id="${client._id}" class="invoiceBtn btn btn-soft">Invoice</button>
+              <button data-i="${index}" class="deleteBtn btn btn-danger">Delete</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.viewBtn').forEach(button => button.onclick = () => openModal(button.dataset.i));
+      document.querySelectorAll('.editBtn').forEach(button => button.onclick = () => openEditModal(button.dataset.i));
+      document.querySelectorAll('.invoiceBtn').forEach(button => button.onclick = () => downloadInvoice(button.dataset.id));
+      document.querySelectorAll('.deleteBtn').forEach(button => button.onclick = () => deleteClient(button.dataset.i));
+    }
+
+    function openModal(i) {
+      const client = clients[i];
+      openClientId = client._id;
+      $('modalTitle').textContent = `${client.customer.trim()} · ${client.item.trim()}`;
+
+      const paidEmi = client.schedule.filter(entry => entry.paid).reduce((sum, entry) => sum + entry.amount, 0);
+      const month = todayIso().slice(0, 7);
+      const paidThisMonthAmount = client.schedule
+        .filter(entry => entry.paid && entry.paidAt && entry.paidAt.startsWith(month))
+        .reduce((sum, entry) => sum + entry.amount, 0);
+      const remaining = remainingAmount(client);
+
+      $('modalContent').innerHTML = `
+        <div class="mini-stats">
+          <div class="mini"><p class="k" style="margin:0;color:var(--muted);font-size:12px;">Payable</p><p style="margin:6px 0 0;font-weight:700;">Rs ${formatRs(client.totalPayable)}</p></div>
+          <div class="mini"><p class="k" style="margin:0;color:var(--muted);font-size:12px;">Paid</p><p style="margin:6px 0 0;font-weight:700;">Rs ${formatRs(paidEmi)}</p></div>
+          <div class="mini"><p class="k" style="margin:0;color:var(--muted);font-size:12px;">Remaining</p><p style="margin:6px 0 0;font-weight:700;">Rs ${formatRs(remaining)}</p></div>
+          <div class="mini"><p class="k" style="margin:0;color:var(--muted);font-size:12px;">Collected this month</p><p style="margin:6px 0 0;font-weight:700;">Rs ${formatRs(paidThisMonthAmount)}</p></div>
+        </div>
+        ${client.schedule.map((entry, scheduleIndex) => {
+          const overdue = !entry.paid && entry.date < todayIso();
+          return `
+            <div class="emi-row ${entry.paid ? 'paid' : overdue ? 'overdue' : ''}" style="animation-delay:${scheduleIndex * 28}ms">
+              <div>
+                <p style="margin:0;font-weight:700;">EMI ${entry.installment}</p>
+                <p style="margin:3px 0 0;color:var(--muted);font-size:12px;">${formatEmiDate(entry.date)} · Rs ${formatRs(entry.amount)}</p>
+              </div>
+              ${entry.paid
+                ? `<button data-ci="${i}" data-si="${scheduleIndex}" class="unmarkBtn btn btn-soft">Unmark</button>`
+                : `<button data-ci="${i}" data-si="${scheduleIndex}" class="markBtn btn btn-accent">Mark paid</button>`}
+            </div>
+          `;
+        }).join('')}
+      `;
+
+      openSheet('modal');
+      document.querySelectorAll('.markBtn').forEach(button => {
+        button.onclick = () => togglePaid(button.dataset.ci, button.dataset.si, true);
+      });
+      document.querySelectorAll('.unmarkBtn').forEach(button => {
+        button.onclick = () => togglePaid(button.dataset.ci, button.dataset.si, false);
+      });
+    }
+
+    async function togglePaid(clientIndex, scheduleIndex, paid) {
+      try {
+        const updated = await setPaidAPI(clients[clientIndex]._id, scheduleIndex, paid);
+        clients[clientIndex] = updated;
+        render();
+        openModal(clientIndex);
+        showToast(paid ? 'EMI marked as paid' : 'EMI unmarked');
+      } catch (error) {
+        showToast(error.message, true);
+      }
+    }
+
+    function openEditModal(i) {
+      const client = clients[i];
+      $('editId').value = client._id;
+      $('editCustomer').value = client.customer;
+      $('editItem').value = client.item;
+      $('editPurchaseDate').value = client.purchaseDate;
+      $('editPrice').value = client.price;
+      $('editAdvance').value = client.advance;
+      $('editInterest').value = client.interestRate;
+      $('editMonths').value = client.months;
+      openSheet('editModal');
+    }
+
+    async function deleteClient(i) {
+      if (!confirm(`Delete ${clients[i].customer.trim()}?`)) return;
+      try {
+        await deleteClientAPI(clients[i]._id);
+        clients = await loadData();
+        render();
+        showToast('Plan deleted');
+      } catch (error) {
+        showToast(error.message, true);
+      }
+    }
+
+    function readPlanForm(prefix = '') {
+      return {
+        customer: $(prefix ? 'editCustomer' : 'customer').value.trim(),
+        item: $(prefix ? 'editItem' : 'item').value.trim(),
+        purchaseDate: $(prefix ? 'editPurchaseDate' : 'purchaseDate').value,
+        price: +$(prefix ? 'editPrice' : 'price').value,
+        advance: +$(prefix ? 'editAdvance' : 'advance').value,
+        interestRate: +$(prefix ? 'editInterest' : 'interest').value,
+        months: +$(prefix ? 'editMonths' : 'months').value
+      };
+    }
+
+    function setCreateOpen(open) {
+      $('createPanel').classList.toggle('open', open);
+      if (open) {
+        updateCreatePreview();
+        $('customer').focus();
+      }
+    }
+
+    $('toggleCreateBtn').onclick = () => setCreateOpen(!$('createPanel').classList.contains('open'));
+    $('closeCreateBtn').onclick = () => setCreateOpen(false);
+    ['price', 'advance', 'interest', 'months'].forEach(id => {
+      $(id).addEventListener('input', updateCreatePreview);
+    });
+
+    $('createBtn').onclick = async () => {
+      const data = readPlanForm();
+      if (!data.customer || !data.item) return showToast('Please enter customer and item', true);
+      if (!data.purchaseDate) return showToast('Please select purchase date', true);
+      if (data.price <= 0 || data.months <= 0) return showToast('Invalid input', true);
+
+      try {
+        await saveClient(data);
+        clients = await loadData();
+        render();
+        $('customer').value = $('item').value = '';
+        setCreateOpen(false);
+        showToast('Plan created');
+      } catch (error) {
+        showToast(error.message, true);
+      }
+    };
+
+    $('saveEditBtn').onclick = async () => {
+      const data = readPlanForm('edit');
+      if (!data.customer || !data.item) return showToast('Please enter customer and item', true);
+      if (!data.purchaseDate) return showToast('Please select purchase date', true);
+
+      try {
+        await updateClient($('editId').value, data);
+        closeSheet('editModal');
+        clients = await loadData();
+        render();
+        showToast('Plan updated');
+      } catch (error) {
+        showToast(error.message, true);
+      }
+    };
+
+    $('closeBtn').onclick = () => closeSheet('modal');
+    $('closeEditBtn').onclick = () => closeSheet('editModal');
+    $('modal').addEventListener('click', event => { if (event.target === $('modal')) closeSheet('modal'); });
+    $('editModal').addEventListener('click', event => { if (event.target === $('editModal')) closeSheet('editModal'); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeOpenSheets(); });
+    $('modalInvoiceBtn').onclick = () => { if (openClientId) downloadInvoice(openClientId); };
+    $('searchInput').oninput = render;
+    document.querySelectorAll('.filterBtn').forEach(button => {
+      button.onclick = () => {
+        activeFilter = button.dataset.filter;
+        document.querySelectorAll('.filterBtn').forEach(other => other.classList.toggle('active', other === button));
+        render();
+      };
+    });
+
+    $('purchaseDate').value = todayIso();
+    $('todayPill').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ' · due day 10';
+
+    async function loadAndRender() {
+      $('clientsContainer').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
+      try {
+        clients = await loadData();
+        render();
+      } catch (error) {
+        if (error.message !== 'Please sign in') {
+          $('clientsContainer').innerHTML = `<div class="panel empty" style="color:#f0a097;">${escapeHtml(error.message)}</div>`;
+        }
+      }
+    }
+
+    $('loginForm').onsubmit = async (event) => {
+      event.preventDefault();
+      const email = $('loginEmail').value.trim();
+      const password = $('loginPassword').value;
+      $('loginError').textContent = '';
+      $('loginBtn').disabled = true;
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        if (!res.ok) throw new Error(await readError(res));
+        showApp();
+        await loadAndRender();
+      } catch (error) {
+        $('loginError').textContent = error.message;
+      } finally {
+        $('loginBtn').disabled = false;
+      }
+    };
+
+    $('logoutBtn').onclick = async () => {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      } catch (error) {
+        showToast('Could not sign out cleanly', true);
+      }
+      clients = [];
+      statsReady = false;
+      showLogin();
+    };
+
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'include' });
+        if (!res.ok) {
+          showLogin();
+          return;
+        }
+        showApp();
+        await loadAndRender();
+      } catch (error) {
+        showLogin('Could not check the current session');
+      }
+    })();
+  </script>
+</body>
+</html>
