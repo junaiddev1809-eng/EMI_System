@@ -24,6 +24,11 @@ const { connectWithAtlasFallback } = require('./lib/atlasConnect');
 const { getCachedAtlasProbe } = require('./lib/atlasProbe');
 const { sanitizeStartupError, healthPayload } = require('./lib/startup');
 const {
+  loadClient,
+  saveLoadedClient,
+  deleteClient
+} = require('./lib/clientLookup');
+const {
   SESSION_COOKIE,
   normalizeEmail,
   validateLoginInput,
@@ -178,9 +183,9 @@ app.get('/api/clients', async (req, res) => {
 
 app.get('/api/clients/:id', async (req, res) => {
   try {
-    const client = await Client.findById(req.params.id);
-    if (!client) return res.status(404).json({ error: 'Client not found' });
-    res.json(client);
+    const loaded = await loadClient(Client, req.params.id);
+    if (!loaded) return res.status(404).json({ error: 'Client not found' });
+    res.json(loaded.client);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -188,8 +193,9 @@ app.get('/api/clients/:id', async (req, res) => {
 
 app.get('/api/clients/:id/invoice.pdf', async (req, res) => {
   try {
-    const client = await Client.findById(req.params.id);
-    if (!client) return res.status(404).json({ error: 'Client not found' });
+    const loaded = await loadClient(Client, req.params.id);
+    if (!loaded) return res.status(404).json({ error: 'Client not found' });
+    const client = loaded.client;
 
     const { buffer, summary } = await buildInvoicePdf(client.toObject());
     res.setHeader('Content-Type', 'application/pdf');
@@ -215,8 +221,9 @@ app.post('/api/clients', async (req, res) => {
 
 app.put('/api/clients/:id', async (req, res) => {
   try {
-    const client = await Client.findById(req.params.id);
-    if (!client) return res.status(404).json({ error: 'Client not found' });
+    const loaded = await loadClient(Client, req.params.id);
+    if (!loaded) return res.status(404).json({ error: 'Client not found' });
+    const client = loaded.client;
 
     const parsed = validatePlanInput(req.body);
     if (parsed.error) return res.status(400).json({ error: parsed.error });
@@ -243,8 +250,9 @@ app.put('/api/clients/:id', async (req, res) => {
       client.markModified('schedule');
     }
 
-    await client.save();
-    res.json(client);
+    const saved = await saveLoadedClient(Client, loaded);
+    if (!saved) return res.status(404).json({ error: 'Client not found' });
+    res.json(saved);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -253,8 +261,9 @@ app.put('/api/clients/:id', async (req, res) => {
 app.put('/api/clients/:id/schedule/:scheduleIndex', async (req, res) => {
   try {
     const { id, scheduleIndex } = req.params;
-    const client = await Client.findById(id);
-    if (!client) return res.status(404).json({ error: 'Client not found' });
+    const loaded = await loadClient(Client, id);
+    if (!loaded) return res.status(404).json({ error: 'Client not found' });
+    const client = loaded.client;
 
     const index = Number(scheduleIndex);
     if (Number.isNaN(index) || index < 0 || index >= client.schedule.length) {
@@ -266,8 +275,9 @@ app.put('/api/clients/:id/schedule/:scheduleIndex', async (req, res) => {
     client.schedule[index].paidAt = paid ? toLocalISODate(new Date()) : undefined;
     client.markModified('schedule');
 
-    await client.save();
-    res.json(client);
+    const saved = await saveLoadedClient(Client, loaded);
+    if (!saved) return res.status(404).json({ error: 'Client not found' });
+    res.json(saved);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -276,7 +286,7 @@ app.put('/api/clients/:id/schedule/:scheduleIndex', async (req, res) => {
 app.delete('/api/clients/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const client = await Client.findByIdAndDelete(id);
+    const client = await deleteClient(Client, id);
     if (!client) return res.status(404).json({ error: 'Client not found' });
     res.json({ message: 'Client deleted successfully', client });
   } catch (error) {

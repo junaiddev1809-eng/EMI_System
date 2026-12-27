@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { MongoClient } = require('mongodb');
 const { ensureAtlasDns } = require('../lib/atlasDns');
+const { reviveImportedClient } = require('../lib/clientLookup');
 
 function latestBackupFile() {
   const backupDir = path.join(__dirname, '..', 'backups');
@@ -59,10 +60,7 @@ async function importToAtlas() {
     await collection.deleteMany({});
   }
 
-  const docs = clients.map((doc) => {
-    const copy = { ...doc };
-    return copy;
-  });
+  const docs = clients.map((doc) => reviveImportedClient(doc));
 
   const result = await collection.insertMany(docs);
   const imported = await collection.countDocuments();
