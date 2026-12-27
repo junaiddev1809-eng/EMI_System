@@ -10,21 +10,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,680&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b1220;
-      --bg-2: #111827;
-      --panel: rgba(17, 28, 46, 0.9);
-      --panel-solid: #122033;
-      --line: rgba(148, 176, 214, 0.14);
-      --line-strong: rgba(148, 176, 214, 0.28);
-      --text: #e8eef8;
-      --muted: #93a4bb;
-      --accent: #6ea8ff;
-      --accent-2: #2f6fed;
-      --ink: #f8fbff;
-      --ok: #7dcea0;
-      --warn: #e0b15a;
-      --bad: #e08b84;
-      --shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
+      --bg: #121212;
+      --bg-2: #181818;
+      --panel: #1b1b1b;
+      --panel-solid: #1b1b1b;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --text: #ececec;
+      --muted: #9a9a9a;
+      --accent: #d4d4d4;
+      --accent-2: #2c2c2c;
+      --ink: #f5f5f5;
+      --ok: #8fbf9f;
+      --warn: #c4a46a;
+      --bad: #c98984;
+      --shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
     }
 
     * { box-sizing: border-box; }
@@ -33,10 +33,7 @@
       margin: 0;
       color: var(--text);
       font-family: Outfit, sans-serif;
-      background:
-        radial-gradient(1200px 500px at 8% -10%, rgba(47, 111, 237, 0.18), transparent 55%),
-        radial-gradient(900px 420px at 100% 0%, rgba(56, 132, 168, 0.12), transparent 50%),
-        linear-gradient(180deg, #10192b 0%, var(--bg) 42%, #080e18 100%);
+      background: var(--bg);
     }
     body::before {
       content: "";
@@ -74,12 +71,13 @@
       border-radius: 16px;
       display: grid;
       place-items: center;
-      background: linear-gradient(160deg, #6ea8ff, #2f6fed);
-      color: #f8fbff;
+      background: #2a2a2a;
+      color: #f5f5f5;
       font-family: Fraunces, serif;
       font-size: 16px;
       letter-spacing: -0.03em;
-      box-shadow: 0 10px 24px rgba(47, 111, 237, 0.28);
+      border: 1px solid var(--line-strong);
+      box-shadow: none;
     }
     .eyebrow {
       margin: 0;
@@ -116,11 +114,12 @@
     }
     .btn:active { transform: scale(0.97); }
     .btn-accent {
-      color: #f8fbff;
-      background: linear-gradient(180deg, #5b97f5, #2f6fed);
-      box-shadow: 0 10px 22px rgba(47, 111, 237, 0.28);
+      color: #f5f5f5;
+      background: #2c2c2c;
+      border: 1px solid #3d3d3d;
+      box-shadow: none;
     }
-    .btn-accent:hover { box-shadow: 0 14px 28px rgba(47, 111, 237, 0.38); transform: translateY(-1px); }
+    .btn-accent:hover { background: #353535; transform: translateY(-1px); }
     .btn-soft {
       color: var(--text);
       background: rgba(255, 255, 255, 0.05);
@@ -198,7 +197,7 @@
       width: 72px;
       height: 72px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(110, 168, 255, 0.18), transparent 70%);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.04), transparent 70%);
     }
     .stat-label {
       color: var(--muted);
@@ -260,7 +259,7 @@
       min-height: 48px;
       border-radius: 14px;
       border: 1px solid var(--line);
-      background: rgba(8, 14, 26, 0.7);
+      background: #161616;
       color: var(--text);
       padding: 0 14px;
       outline: none;
@@ -268,15 +267,15 @@
       transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
     .field:focus {
-      border-color: rgba(110, 168, 255, 0.7);
-      box-shadow: 0 0 0 4px rgba(47, 111, 237, 0.16);
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
     }
     .preview {
       margin-top: 14px;
       padding: 14px;
       border-radius: 18px;
-      background: rgba(110, 168, 255, 0.06);
-      border: 1px solid rgba(110, 168, 255, 0.16);
+      background: #171717;
+      border: 1px solid var(--line);
     }
     .preview-grid {
       display: grid;
@@ -291,7 +290,7 @@
       z-index: 20;
       margin: 0 -4px 16px;
       padding: 10px 4px 12px;
-      background: linear-gradient(180deg, rgba(11, 18, 32, 0.96), rgba(11, 18, 32, 0.82));
+      background: rgba(18, 18, 18, 0.96);
       backdrop-filter: blur(16px);
     }
     .search-wrap { position: relative; }
@@ -324,9 +323,9 @@
       transition: 0.18s ease;
     }
     .chip.active {
-      color: #f8fbff;
-      background: linear-gradient(180deg, #5b97f5, #2f6fed);
-      border-color: transparent;
+      color: #f5f5f5;
+      background: #2c2c2c;
+      border-color: #3d3d3d;
     }
     .chip .count {
       margin-left: 6px;
@@ -343,7 +342,7 @@
       position: relative;
       padding: 16px;
       border-radius: 24px;
-      background: linear-gradient(180deg, rgba(22, 36, 58, 0.94), rgba(14, 24, 40, 0.94));
+      background: #1b1b1b;
       border: 1px solid var(--line);
       box-shadow: var(--shadow);
       transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
@@ -371,9 +370,9 @@
       display: grid;
       place-items: center;
       flex: none;
-      color: var(--accent);
-      background: rgba(110, 168, 255, 0.1);
-      border: 1px solid rgba(110, 168, 255, 0.18);
+      color: var(--text);
+      background: #242424;
+      border: 1px solid var(--line);
       font-weight: 700;
       letter-spacing: 0.04em;
     }
@@ -390,7 +389,7 @@
     .badge.overdue { background: rgba(240, 160, 151, 0.14); color: var(--bad); }
     .badge.due { background: rgba(240, 195, 106, 0.14); color: var(--warn); }
     .badge.active { background: rgba(143, 219, 176, 0.12); color: var(--ok); }
-    .badge.completed { background: rgba(110, 168, 255, 0.14); color: var(--accent); }
+    .badge.completed { background: rgba(255, 255, 255, 0.08); color: var(--accent); }
 
     .meta {
       display: grid;
@@ -401,7 +400,7 @@
     }
     .ring { width: 72px; height: 72px; }
     .ring circle { fill: none; stroke-width: 3.4; }
-    .ring .bg { stroke: rgba(110, 168, 255, 0.18); }
+    .ring .bg { stroke: rgba(255, 255, 255, 0.12); }
     .ring .fg {
       stroke: var(--accent);
       stroke-linecap: round;
@@ -457,7 +456,7 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-      background: rgba(6, 12, 22, 0.68);
+      background: rgba(0, 0, 0, 0.62);
       backdrop-filter: blur(10px);
       opacity: 0;
       pointer-events: none;
@@ -529,7 +528,7 @@
       max-width: calc(100vw - 28px);
       padding: 12px 16px;
       border-radius: 16px;
-      background: #132033;
+      background: #1f1f1f;
       border: 1px solid var(--line-strong);
       box-shadow: var(--shadow);
       font-weight: 600;
