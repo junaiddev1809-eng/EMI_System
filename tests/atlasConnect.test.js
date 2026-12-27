@@ -19,6 +19,17 @@ describe('atlasConnectOptions', () => {
     assert.equal(options.dbName, 'installment_manager_v2');
   });
 
+  it('can drop forced IPv4 socket options for a fallback attempt', () => {
+    const options = atlasConnectOptions(
+      'mongodb+srv://cluster0.example.mongodb.net/',
+      'installment_manager_v2',
+      { family: undefined, autoSelectFamily: undefined }
+    );
+    assert.equal(options.family, undefined);
+    assert.equal(options.autoSelectFamily, undefined);
+    assert.equal(options.tls, true);
+  });
+
   it('does not force TLS for a local MongoDB URI', () => {
     const options = atlasConnectOptions('mongodb://127.0.0.1:27017', 'installment_manager_v2');
     assert.equal(options.tls, undefined);

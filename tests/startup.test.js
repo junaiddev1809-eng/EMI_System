@@ -56,4 +56,19 @@ describe('healthPayload', () => {
     assert.match(message, /ECONNRESET/);
     assert.equal(message.includes('secret'), false);
   });
+
+  it('keeps Atlas topology server errors visible', () => {
+    const servers = new Map([
+      ['shard-00.example.mongodb.net:27017', {
+        type: 'Unknown',
+        error: { message: 'connection timed out' }
+      }]
+    ]);
+    const message = sanitizeStartupError({
+      message: 'Could not connect to any servers in your MongoDB Atlas cluster.',
+      reason: { servers }
+    });
+    assert.match(message, /connection timed out/);
+    assert.match(message, /shard-00\.example\.mongodb\.net:27017/);
+  });
 });
