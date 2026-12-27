@@ -15,10 +15,11 @@ const runtimeEntries = [
   'node_modules'
 ];
 
-function copyEntry(name) {
+function copyEntry(name, required = true) {
   const source = path.join(rootDir, name);
   const destination = path.join(computeDir, name);
   if (!fs.existsSync(source)) {
+    if (!required) return;
     throw new Error(`Missing required Amplify file: ${name}`);
   }
   fs.cpSync(source, destination, { recursive: true });
@@ -30,6 +31,8 @@ fs.mkdirSync(computeDir, { recursive: true });
 for (const entry of runtimeEntries) {
   copyEntry(entry);
 }
+
+copyEntry('.env.production', false);
 
 fs.copyFileSync(
   path.join(rootDir, 'deploy-manifest.json'),

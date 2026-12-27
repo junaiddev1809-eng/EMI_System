@@ -1,9 +1,10 @@
+const path = require('path');
 require('dotenv').config();
+require('dotenv').config({ path: path.join(__dirname, '.env.production') });
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
-const path = require('path');
 const Client = require('./models/Client');
 const User = require('./models/User');
 const { getSeedData } = require('./seed');
@@ -31,7 +32,7 @@ const {
 } = require('./lib/auth');
 
 const app = express();
-const PORT = Number(process.env.PORT) || (process.env.NODE_ENV === 'production' ? 3000 : 3001);
+const PORT = Number(process.env.PORT) || 3000;
 const DB_NAME = process.env.MONGODB_DB_NAME || 'installment_manager_v2';
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 8;

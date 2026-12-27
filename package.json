@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "build": "node scripts/amplify-postbuild.js",
-    "test": "node --test tests/plan.test.js tests/auth.test.js",
+    "test": "node --test tests/plan.test.js tests/auth.test.js tests/amplifyEnv.test.js",
     "export:local": "node scripts/export-local-data.js",
     "import:atlas": "node scripts/import-to-atlas.js"
   },
