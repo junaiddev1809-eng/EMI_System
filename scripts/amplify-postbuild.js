@@ -33,6 +33,7 @@ for (const entry of runtimeEntries) {
 }
 
 copyEntry('.env.production', false);
+copyEntry('amplify-runtime.json', false);
 
 fs.copyFileSync(
   path.join(rootDir, 'deploy-manifest.json'),

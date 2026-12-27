@@ -1,4 +1,6 @@
 const path = require('path');
+const { applyAmplifyRuntimeEnv, resolveListenPort } = require('./lib/amplifyEnv');
+applyAmplifyRuntimeEnv(__dirname);
 require('dotenv').config();
 require('dotenv').config({ path: path.join(__dirname, '.env.production') });
 const express = require('express');
@@ -32,7 +34,7 @@ const {
 } = require('./lib/auth');
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = resolveListenPort();
 const DB_NAME = process.env.MONGODB_DB_NAME || 'installment_manager_v2';
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 8;

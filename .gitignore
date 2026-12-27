@@ -1,5 +1,6 @@
 node_modules/
 .env
 .env.production
+amplify-runtime.json
 backups/
 .amplify-hosting/
