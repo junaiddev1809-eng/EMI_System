@@ -8,7 +8,7 @@ const {
   summarizePlan,
   round2
 } = require('../lib/plan');
-const { invoiceFileName, buildInvoicePdf } = require('../lib/invoicePdf');
+const { invoiceFileName, buildInvoicePdf, COMPANY_NAME } = require('../lib/invoicePdf');
 
 describe('validatePlanInput', () => {
   it('accepts a valid plan', () => {
@@ -158,27 +158,46 @@ describe('invoiceFileName', () => {
 });
 
 describe('buildInvoicePdf', () => {
-  it('returns a PDF buffer', async () => {
-    const client = {
-      customer: 'Ali',
-      item: 'Phone',
-      price: 12000,
-      advance: 0,
-      interestRate: 0,
-      interestAmount: 0,
-      totalPayable: 12000,
-      perMonth: 4000,
-      months: 3,
-      purchaseDate: '2026-10-01',
-      dueDay: 10,
-      schedule: [
-        { installment: 1, date: '2026-10-10', amount: 4000, paid: true, paidAt: '2026-10-10' },
-        { installment: 2, date: '2026-11-10', amount: 4000, paid: true, paidAt: '2026-11-11' },
-        { installment: 3, date: '2026-12-10', amount: 4000, paid: false }
-      ]
-    };
+  const client = {
+    customer: 'Ali',
+    item: 'Phone',
+    price: 12000,
+    advance: 0,
+    interestRate: 0,
+    interestAmount: 0,
+    totalPayable: 12000,
+    perMonth: 4000,
+    months: 3,
+    purchaseDate: '2026-10-01',
+    dueDay: 10,
+    schedule: [
+      { installment: 1, date: '2026-10-10', amount: 4000, paid: true, paidAt: '2026-10-10' },
+      { installment: 2, date: '2026-11-10', amount: 4000, paid: true, paidAt: '2026-11-11' },
+      { installment: 3, date: '2026-12-10', amount: 4000, paid: false }
+    ]
+  };
+
+  it('returns a PDF buffer for Noor Eini Corporation', async () => {
     const { buffer } = await buildInvoicePdf(client);
+    assert.equal(COMPANY_NAME, 'Noor Eini Corporation');
     assert.equal(buffer.subarray(0, 4).toString(), '%PDF');
     assert.ok(buffer.length > 500);
+  });
+
+  it('still builds a multi-page schedule for a long plan', async () => {
+    const longClient = {
+      ...client,
+      months: 24,
+      schedule: Array.from({ length: 24 }, (_, index) => ({
+        installment: index + 1,
+        date: `2026-${String((index % 12) + 1).padStart(2, '0')}-10`,
+        amount: 4000,
+        paid: index < 4,
+        paidAt: index < 4 ? '2026-10-10' : undefined
+      }))
+    };
+    const { buffer } = await buildInvoicePdf(longClient);
+    assert.equal(buffer.subarray(0, 4).toString(), '%PDF');
+    assert.ok(buffer.length > 800);
   });
 });
